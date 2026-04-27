@@ -1,0 +1,291 @@
+package javaproject;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
+import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+
+// Vehicle Class
+class Vehicle {
+    String id, brand, type;
+    double rentPerDay;
+    boolean available;
+    String rentedBy = "";
+
+    Vehicle(String id, String brand, String type, double rentPerDay) {
+        this.id = id;
+        this.brand = brand;
+        this.type = type;
+        this.rentPerDay = rentPerDay;
+        this.available = true;
+    }
+}
+
+// Main GUI Class - Buttons with Bold Labels
+public class VehicleRentalGUI extends JFrame {
+
+    ArrayList<Vehicle> vehicles = new ArrayList<>();
+    DefaultTableModel model;
+    JTable table;
+
+    // Modern Dark Theme Colors
+    Color bgColor = new Color(28, 28, 38);
+    Color panelColor = new Color(45, 45, 60);
+    Color accent = new Color(0, 122, 255);
+    Color success = new Color(46, 204, 113);
+    Color danger = new Color(231, 76, 60);
+    Color orange = new Color(255, 140, 0);
+
+    public VehicleRentalGUI() {
+        setTitle("🚗 Velocity Rent - Vehicle Rental System");
+        setSize(1050, 650);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout());
+
+        getContentPane().setBackground(bgColor);
+
+        // Table Setup
+        String[] columns = {"ID", "Brand", "Type", "Rent/Day (₹)", "Status", "Rented By"};
+        model = new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        table = new JTable(model);
+        table.setBackground(panelColor);
+        table.setForeground(Color.WHITE);
+        table.setRowHeight(48);
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        table.setSelectionBackground(new Color(0, 122, 255, 90));
+        table.setSelectionForeground(Color.WHITE);
+        table.setGridColor(new Color(65, 65, 80));
+
+        JTableHeader header = table.getTableHeader();
+        header.setBackground(new Color(55, 55, 75));
+        header.setForeground(Color.WHITE);
+        header.setFont(new Font("Segoe UI", Font.BOLD, 14));
+
+        JScrollPane scrollPane = new JScrollPane(table);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        add(scrollPane, BorderLayout.CENTER);
+
+        // Button Panel
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 18, 18));
+        buttonPanel.setBackground(bgColor);
+        buttonPanel.setBorder(BorderFactory.createEmptyBorder(10, 0, 20, 0));
+
+        // Buttons with BOLD labels
+        JButton addBtn = createStyledButton("➕ Add Vehicle", accent);
+        JButton rentBtn = createStyledButton("🚗 Rent Vehicle", success);
+        JButton returnBtn = createStyledButton("🔄 Return Vehicle", danger);
+        JButton calcBtn = createStyledButton("💰 Calculate Rent", orange);
+        JButton refreshBtn = createStyledButton("⟳ Refresh Table", new Color(100, 100, 130));
+
+        buttonPanel.add(addBtn);
+        buttonPanel.add(rentBtn);
+        buttonPanel.add(returnBtn);
+        buttonPanel.add(calcBtn);
+        buttonPanel.add(refreshBtn);
+
+        add(buttonPanel, BorderLayout.SOUTH);
+
+        // Sample Vehicles
+        vehicles.add(new Vehicle("C001", "Toyota", "Innova Crysta", 2500));
+        vehicles.add(new Vehicle("C002", "Mahindra", "Thar", 3200));
+        vehicles.add(new Vehicle("B001", "Royal Enfield", "Classic 350", 900));
+        vehicles.add(new Vehicle("C003", "Honda", "City", 1800));
+
+        loadTable();
+
+        // Button Actions
+        addBtn.addActionListener(e -> addVehicle());
+        rentBtn.addActionListener(e -> rentVehicle());
+        returnBtn.addActionListener(e -> returnVehicle());
+        calcBtn.addActionListener(e -> calculateRent());
+        refreshBtn.addActionListener(e -> loadTable());
+
+        // Double-click to rent
+        table.addMouseListener(new MouseAdapter() {
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    rentVehicle();
+                }
+            }
+        });
+
+        setVisible(true);
+    }
+
+    // Button with BOLD label
+    private JButton createStyledButton(String text, Color bg) {
+        JButton btn = new JButton(text);
+        
+        // Make label BOLD and slightly larger
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        btn.setBackground(bg);
+        btn.setForeground(Color.WHITE);
+        btn.setFocusPainted(false);
+        btn.setBorder(BorderFactory.createEmptyBorder(14, 28, 14, 28));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        // Hover effect
+        btn.addMouseListener(new MouseAdapter() {
+            public void mouseEntered(MouseEvent e) {
+                btn.setBackground(bg.darker());
+            }
+            public void mouseExited(MouseEvent e) {
+                btn.setBackground(bg);
+            }
+        });
+
+        return btn;
+    }
+
+    void loadTable() {
+        model.setRowCount(0);
+        for (Vehicle v : vehicles) {
+            String status = v.available ? "🟢 Available" : "🔴 Rented";
+            model.addRow(new Object[]{
+                    v.id,
+                    v.brand,
+                    v.type,
+                    "₹ " + String.format("%.0f", v.rentPerDay),
+                    status,
+                    v.rentedBy.isEmpty() ? "-" : v.rentedBy
+            });
+        }
+    }
+
+    void addVehicle() {
+        JTextField id = new JTextField();
+        JTextField brand = new JTextField();
+        JTextField type = new JTextField();
+        JTextField rent = new JTextField();
+
+        Object[] message = {
+                "Vehicle ID:", id,
+                "Brand:", brand,
+                "Type:", type,
+                "Rent per Day (₹):", rent
+        };
+
+        int option = JOptionPane.showConfirmDialog(this, message, "Add New Vehicle", JOptionPane.OK_CANCEL_OPTION);
+
+        if (option == JOptionPane.OK_OPTION) {
+            try {
+                double rentAmount = Double.parseDouble(rent.getText());
+                vehicles.add(new Vehicle(id.getText().trim().toUpperCase(),
+                        brand.getText().trim(),
+                        type.getText().trim(),
+                        rentAmount));
+                loadTable();
+                JOptionPane.showMessageDialog(this, "Vehicle added successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Invalid rent amount!", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
+    void rentVehicle() {
+        int row = table.getSelectedRow();
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a vehicle first!", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        Vehicle v = vehicles.get(row);
+        if (!v.available) {
+            JOptionPane.showMessageDialog(this, "Vehicle is already rented!", "Info", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        String customer = JOptionPane.showInputDialog(this, "Enter Customer Name:", "Rent Vehicle", JOptionPane.PLAIN_MESSAGE);
+
+        if (customer != null && !customer.trim().isEmpty()) {
+            v.available = false;
+            v.rentedBy = customer.trim();
+            JOptionPane.showMessageDialog(this, "Vehicle rented successfully to " + customer + "!", "Success", JOptionPane.INFORMATION_MESSAGE);
+            loadTable();
+        }
+    }
+
+    void returnVehicle() {
+        int row = table.getSelectedRow();
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a vehicle to return!", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        Vehicle v = vehicles.get(row);
+        if (v.available) {
+            JOptionPane.showMessageDialog(this, "Vehicle is already available!", "Info", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Return " + v.brand + " " + v.type + " (" + v.id + ")?",
+                "Confirm Return", JOptionPane.YES_NO_OPTION);
+
+        if (confirm == JOptionPane.YES_OPTION) {
+            v.available = true;
+            v.rentedBy = "";
+            JOptionPane.showMessageDialog(this, "Vehicle returned successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+            loadTable();
+        }
+    }
+
+    // Rent Calculation
+    void calculateRent() {
+        int row = table.getSelectedRow();
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a rented vehicle!", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        Vehicle v = vehicles.get(row);
+        if (v.available) {
+            JOptionPane.showMessageDialog(this, "This vehicle is not rented yet!", "Info", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        String daysInput = JOptionPane.showInputDialog(this,
+                "Enter number of days the vehicle was rented:",
+                "Calculate Rent", JOptionPane.PLAIN_MESSAGE);
+
+        if (daysInput != null && !daysInput.trim().isEmpty()) {
+            try {
+                int days = Integer.parseInt(daysInput.trim());
+                if (days <= 0) {
+                    JOptionPane.showMessageDialog(this, "Days must be greater than 0!", "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                double total = v.rentPerDay * days;
+
+                String message = "Vehicle: " + v.brand + " " + v.type + " (" + v.id + ")\n" +
+                        "Rent per day: ₹ " + String.format("%.0f", v.rentPerDay) + "\n" +
+                        "Number of days: " + days + "\n\n" +
+                        "Total Rent Amount: ₹ " + String.format("%.0f", total);
+
+                JOptionPane.showMessageDialog(this, message, "Rent Calculation Result", JOptionPane.INFORMATION_MESSAGE);
+
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Please enter a valid number!", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception ignored) {}
+
+        SwingUtilities.invokeLater(() -> new VehicleRentalGUI());
+    }
+}
